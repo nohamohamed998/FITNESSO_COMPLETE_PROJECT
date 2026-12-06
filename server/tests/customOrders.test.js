@@ -1,0 +1,7 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {calculateCustomOrder} from '../services/customOrders.js';
+const ingredients=[{_id:'chicken',name:'Chicken',pricePerGram:0.4,caloriesPer100g:165,proteinPer100g:31,carbsPer100g:0,fatPer100g:3.6},{_id:'rice',name:'Rice',pricePerGram:0.1,caloriesPer100g:123,proteinPer100g:2.7,carbsPer100g:25.6,fatPer100g:1},{_id:'veg',name:'Vegetables',pricePerGram:0.15,caloriesPer100g:20,proteinPer100g:2,carbsPer100g:4,fatPer100g:0}];
+test('price and macro totals are recomputed from ingredient data',()=>{const result=calculateCustomOrder([{ingredientId:'chicken',grams:150},{ingredientId:'rice',grams:200},{ingredientId:'veg',grams:100}],ingredients);assert.equal(result.total,95);assert.equal(result.weight,450);assert.deepEqual(result.items.map(i=>i.subtotal),[60,20,15]);assert.equal(result.nutrition.protein,53.9);});
+test('price changes affect new calculations, not saved order snapshots',()=>{const old=calculateCustomOrder([{ingredientId:'rice',grams:200}],ingredients);const updated=calculateCustomOrder([{ingredientId:'rice',grams:200}],[{...ingredients[1],pricePerGram:0.2}]);assert.equal(old.items[0].subtotal,20);assert.equal(updated.items[0].subtotal,40);assert.equal(old.items[0].subtotal,20)});
+test('reject unknown ingredients and invalid grams',()=>{assert.throws(()=>calculateCustomOrder([{ingredientId:'other',grams:100}],ingredients));assert.throws(()=>calculateCustomOrder([{ingredientId:'rice',grams:-1}],ingredients));});
